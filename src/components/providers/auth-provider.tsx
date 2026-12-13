@@ -86,6 +86,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = React.useCallback(async () => {
     await signOutUser();
+    if (typeof window !== "undefined") {
+      try {
+        const keys = Object.keys(window.sessionStorage);
+        for (const key of keys) {
+          if (key.startsWith("speakwise_ai_coach_")) {
+            window.sessionStorage.removeItem(key);
+          }
+        }
+      } catch {
+        // Ignore sessionStorage access errors in restricted environments.
+      }
+    }
     setUser(null);
     setProfile(null);
   }, []);

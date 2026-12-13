@@ -1,7 +1,10 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DataBackupCard } from "@/components/settings/data-backup-card";
+import {
+  DataBackupCard,
+  MAX_BACKUP_FILE_BYTES,
+} from "@/components/settings/data-backup-card";
 import { buildBackupPayload, serializeBackupPayload } from "@/lib/backup";
 import type {
   MistakeRecord,
@@ -213,5 +216,35 @@ describe("DataBackupCard", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/malformed json/i);
     expect(screen.queryByText(/backup preview/i)).not.toBeInTheDocument();
+  });
+
+  it("rejects backup files exceeding MAX_BACKUP_FILE_BYTES without calling onImport", async () => {
+    const user = userEvent.setup();
+    const onImport = vi.fn();
+    const oversizedFile = new File(["{}"], "oversized.json", {
+      type: "application/json",
+    });
+    Object.defineProperty(oversizedFile, "size", {
+      value: MAX_BACKUP_FILE_BYTES + 1,
+    });
+
+    render(
+      <DataBackupCard
+        uid="user-1"
+        profile={sampleProfile}
+        onExport={vi.fn()}
+        onImport={onImport}
+      />
+    );
+
+    const fileInput = screen.getByLabelText(/select backup json file/i);
+    await user.upload(fileInput, oversizedFile);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Backup file exceeds the 5 MB maximum size limit."
+    );
+    expect(screen.queryByText(/backup preview/i)).not.toBeInTheDocument();
+    expect(onImport).not.toHaveBeenCalled();
   });
 });

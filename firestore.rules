@@ -2,21 +2,219 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'targetScore',
+          'targetListening',
+          'targetReading',
+          'targetExamDate',
+          'dailyNewWordsLimit',
+          'onboardingCompleted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == uid
+        && data.email is string
+        && data.displayName is string
+        && (!('photoURL' in data) || data.photoURL == null || data.photoURL is string)
+        && data.targetScore is int
+        && data.targetScore >= 10
+        && data.targetScore <= 990
+        && (!('targetListening' in data) || data.targetListening == null || (data.targetListening is int && data.targetListening >= 5 && data.targetListening <= 495))
+        && (!('targetReading' in data) || data.targetReading == null || (data.targetReading is int && data.targetReading >= 5 && data.targetReading <= 495))
+        && (!('targetExamDate' in data) || data.targetExamDate == null || data.targetExamDate is string)
+        && data.dailyNewWordsLimit is int
+        && data.dailyNewWordsLimit >= 5
+        && data.dailyNewWordsLimit <= 50
+        && data.onboardingCompleted is bool
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    function isValidVocabCard(data, vocabId) {
+      return data.keys().hasOnly([
+          'id',
+          'word',
+          'displayWord',
+          'ipa',
+          'partOfSpeech',
+          'meaningEn',
+          'meaningVi',
+          'exampleEn',
+          'exampleVi',
+          'audioUrl',
+          'wordFamily',
+          'collocations',
+          'tags',
+          'personalNote',
+          'sourceTestId',
+          'sourceMistakeId',
+          'status',
+          'easeFactor',
+          'intervalDays',
+          'repetitions',
+          'lapses',
+          'nextReviewAt',
+          'lastReviewedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == vocabId
+        && data.word is string
+        && data.displayWord is string
+        && data.displayWord.size() <= 120
+        && data.ipa is string
+        && data.partOfSpeech is string
+        && data.meaningEn is string
+        && data.meaningEn.size() <= 500
+        && data.meaningVi is string
+        && data.meaningVi.size() <= 500
+        && data.exampleEn is string
+        && data.exampleVi is string
+        && (!('audioUrl' in data) || data.audioUrl == null || (data.audioUrl is string && data.audioUrl.matches('^https://.*')))
+        && data.wordFamily is list
+        && data.collocations is list
+        && data.tags is list
+        && (!('personalNote' in data) || data.personalNote == null || (data.personalNote is string && data.personalNote.size() <= 2000))
+        && (!('sourceTestId' in data) || data.sourceTestId == null || data.sourceTestId is string)
+        && (!('sourceMistakeId' in data) || data.sourceMistakeId == null || data.sourceMistakeId is string)
+        && data.status in ['new', 'learning', 'review', 'mastered']
+        && data.easeFactor is number
+        && data.easeFactor >= 1.3
+        && data.intervalDays is int
+        && data.intervalDays >= 0
+        && data.repetitions is int
+        && data.repetitions >= 0
+        && data.lapses is int
+        && data.lapses >= 0
+        && data.nextReviewAt is string
+        && (!('lastReviewedAt' in data) || data.lastReviewedAt == null || data.lastReviewedAt is string)
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    function isValidTestAttempt(data, testId) {
+      return data.keys().hasOnly([
+          'id',
+          'mode',
+          'title',
+          'source',
+          'takenAt',
+          'durationMinutes',
+          'parts',
+          'listeningCorrect',
+          'readingCorrect',
+          'listeningScore',
+          'readingScore',
+          'totalScore',
+          'isManualScoreOverride',
+          'reflectionNote',
+          'mistakeCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == testId
+        && data.mode in ['full_test', 'mini_or_part']
+        && data.title is string
+        && data.title.size() <= 140
+        && data.source is string
+        && data.takenAt is string
+        && data.durationMinutes is int
+        && data.durationMinutes >= 1
+        && data.durationMinutes <= 300
+        && data.parts is map
+        && data.listeningCorrect is int
+        && data.listeningCorrect >= 0
+        && data.listeningCorrect <= 100
+        && data.readingCorrect is int
+        && data.readingCorrect >= 0
+        && data.readingCorrect <= 100
+        && data.listeningScore is int
+        && data.listeningScore >= 0
+        && data.listeningScore <= 495
+        && data.readingScore is int
+        && data.readingScore >= 0
+        && data.readingScore <= 495
+        && data.totalScore is int
+        && data.totalScore >= 0
+        && data.totalScore <= 990
+        && data.isManualScoreOverride is bool
+        && (!('reflectionNote' in data) || data.reflectionNote == null || (data.reflectionNote is string && data.reflectionNote.size() <= 2000))
+        && data.mistakeCount is int
+        && data.mistakeCount >= 0
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    function isValidMistakeRecord(data, mistakeId) {
+      return data.keys().hasOnly([
+          'id',
+          'testId',
+          'testTitle',
+          'part',
+          'questionNumber',
+          'errorCategory',
+          'promptSnippet',
+          'userAnswer',
+          'correctAnswer',
+          'explanation',
+          'extractedWord',
+          'linkedVocabId',
+          'createdAt'
+        ])
+        && data.id == mistakeId
+        && data.testId is string
+        && data.testTitle is string
+        && data.part is int
+        && data.part >= 1
+        && data.part <= 7
+        && (!('questionNumber' in data) || data.questionNumber == null || (data.questionNumber is int && data.questionNumber >= 1 && data.questionNumber <= 200))
+        && data.errorCategory in ['vocab', 'grammar', 'listening_trap', 'inference', 'time_pressure', 'careless']
+        && data.promptSnippet is string
+        && data.promptSnippet.size() <= 600
+        && (!('userAnswer' in data) || data.userAnswer == null || (data.userAnswer is string && data.userAnswer.size() <= 200))
+        && (!('correctAnswer' in data) || data.correctAnswer == null || (data.correctAnswer is string && data.correctAnswer.size() <= 200))
+        && (!('explanation' in data) || data.explanation == null || (data.explanation is string && data.explanation.size() <= 2000))
+        && (!('extractedWord' in data) || data.extractedWord == null || (data.extractedWord is string && data.extractedWord.size() <= 200))
+        && (!('linkedVocabId' in data) || data.linkedVocabId == null || data.linkedVocabId is string)
+        && data.createdAt is string;
     }
 
     match /users/{uid} {
-      allow read, write: if isOwner(uid);
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidUserProfile(request.resource.data, uid);
+      allow delete: if isOwner(uid);
 
       match /vocab/{vocabId} {
-        allow read, write: if isOwner(uid);
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidVocabCard(request.resource.data, vocabId);
+        allow delete: if isOwner(uid);
       }
+
       match /tests/{testId} {
-        allow read, write: if isOwner(uid);
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidTestAttempt(request.resource.data, testId);
+        allow delete: if isOwner(uid);
       }
+
       match /mistakes/{mistakeId} {
-        allow read, write: if isOwner(uid);
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidMistakeRecord(request.resource.data, mistakeId);
+        allow delete: if isOwner(uid);
       }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

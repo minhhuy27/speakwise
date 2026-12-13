@@ -1,7 +1,23 @@
 export type SpeechAccent = "en-US" | "en-GB";
 
 /**
- * Plays pronunciation audio from a dictionary MP3 URL if available,
+ * Returns true only when the provided URL string parses cleanly and uses HTTPS.
+ */
+export function isSafeHttpsUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return false;
+  }
+
+  try {
+    return new URL(trimmed).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Plays pronunciation audio from a dictionary HTTPS MP3 URL if available,
  * falling back to the browser Web Speech API (`speechSynthesis`).
  */
 export async function playWordAudio(
@@ -12,7 +28,7 @@ export async function playWordAudio(
   const cleanText = text.trim();
   const cleanUrl = audioUrl?.trim();
 
-  if (cleanUrl && typeof Audio !== "undefined") {
+  if (cleanUrl && isSafeHttpsUrl(cleanUrl) && typeof Audio !== "undefined") {
     try {
       const audio = new Audio(cleanUrl);
       await audio.play();

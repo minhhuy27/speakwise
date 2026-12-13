@@ -33,6 +33,8 @@ import {
 import type { SpeakWiseBackupPayload } from "@/lib/validations/backup";
 import type { UserProfile } from "@/types/domain";
 
+export const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024;
+
 export interface DataBackupCardProps {
   uid: string;
   profile: UserProfile | null;
@@ -107,6 +109,13 @@ export function DataBackupCard({
     if (!file) {
       setPreviewPayload(null);
       setSelectedFileName(null);
+      return;
+    }
+
+    if (file.size > MAX_BACKUP_FILE_BYTES) {
+      setPreviewPayload(null);
+      setSelectedFileName(null);
+      setParseError("Backup file exceeds the 5 MB maximum size limit.");
       return;
     }
 

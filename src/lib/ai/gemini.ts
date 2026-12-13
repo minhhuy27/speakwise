@@ -25,12 +25,29 @@ function stripMarkdownCodeFences(rawText: string): string {
 }
 
 /**
- * Generates structured JSON output from Gemini using JSON response mode and
- * optional OpenAPI/JSON schema constraints.
+ * Strips spoofed user_input delimiter tags (case-insensitive) and wraps untrusted user text
+ * inside `<user_input field="...">...</user_input>` for prompt-injection isolation.
+ */
+export function wrapUntrustedInput(fieldName: string, value: string): string {
+  const safeFieldName = fieldName.replace(/[^a-zA-Z0-9._-]/g, "_");
+  let sanitized = value;
+  let previous: string;
+  do {
+    previous = sanitized;
+    sanitized = sanitized.replace(/<\/?\s*user_input\b[^>]*>/gi, "");
+  } while (sanitized !== previous);
+
+  return `<user_input field="${safeFieldName}">${sanitized}</user_input>`;
+}
+
+/**
+ * Generates structured JSON output from Gemini using JSON response mode,
+ * optional OpenAPI/JSON schema constraints, and optional system instructions.
  */
 export async function generateStructuredJson(
   prompt: string,
-  responseSchema?: Record<string, unknown>
+  responseSchema?: Record<string, unknown>,
+  systemInstruction?: string
 ): Promise<unknown> {
   const ai = getGeminiClient();
 
@@ -41,6 +58,7 @@ export async function generateStructuredJson(
       responseMimeType: "application/json",
       temperature: 0.2,
       ...(responseSchema ? { responseSchema } : {}),
+      ...(systemInstruction ? { systemInstruction } : {}),
     },
   });
 

@@ -179,4 +179,124 @@ describe("backup utilities & validation", () => {
       /invalid speakwise backup file/i
     );
   });
+
+  it("rejects path-traversal or invalid Firestore document IDs across all collections", () => {
+    const invalidIds = ["../x", "a/b", ".", "..", "id with space", "x".repeat(129)];
+
+    for (const badId of invalidIds) {
+      const badVocabId = JSON.stringify({
+        app: "speakwise",
+        version: 1,
+        exportedAt: "2026-11-24T07:00:00.000Z",
+        vocab: [{ ...sampleVocab[0], id: badId }],
+        tests: [],
+        mistakes: [],
+      });
+      expect(() => parseAndValidateBackupJson(badVocabId)).toThrow(
+        /invalid speakwise backup file/i
+      );
+
+      const badTestId = JSON.stringify({
+        app: "speakwise",
+        version: 1,
+        exportedAt: "2026-11-24T07:00:00.000Z",
+        vocab: [],
+        tests: [{ ...sampleTests[0], id: badId }],
+        mistakes: [],
+      });
+      expect(() => parseAndValidateBackupJson(badTestId)).toThrow(
+        /invalid speakwise backup file/i
+      );
+
+      const badMistakeId = JSON.stringify({
+        app: "speakwise",
+        version: 1,
+        exportedAt: "2026-11-24T07:00:00.000Z",
+        vocab: [],
+        tests: [],
+        mistakes: [{ ...sampleMistakes[0], id: badId }],
+      });
+      expect(() => parseAndValidateBackupJson(badMistakeId)).toThrow(
+        /invalid speakwise backup file/i
+      );
+
+      const badMistakeTestRef = JSON.stringify({
+        app: "speakwise",
+        version: 1,
+        exportedAt: "2026-11-24T07:00:00.000Z",
+        vocab: [],
+        tests: [],
+        mistakes: [{ ...sampleMistakes[0], testId: badId }],
+      });
+      expect(() => parseAndValidateBackupJson(badMistakeTestRef)).toThrow(
+        /invalid speakwise backup file/i
+      );
+
+      const badLinkedRef = JSON.stringify({
+        app: "speakwise",
+        version: 1,
+        exportedAt: "2026-11-24T07:00:00.000Z",
+        vocab: [{ ...sampleVocab[0], sourceTestId: badId }],
+        tests: [],
+        mistakes: [],
+      });
+      expect(() => parseAndValidateBackupJson(badLinkedRef)).toThrow(
+        /invalid speakwise backup file/i
+      );
+    }
+  });
+
+  it("rejects non-HTTPS audioUrl values and oversized nested arrays", () => {
+    for (const badAudioUrl of [
+      "http://example.com/a.mp3",
+      "javascript:alert(1)",
+    ]) {
+      const badAudioBackup = JSON.stringify({
+        app: "speakwise",
+        version: 1,
+        exportedAt: "2026-11-24T07:00:00.000Z",
+        vocab: [{ ...sampleVocab[0], audioUrl: badAudioUrl }],
+        tests: [],
+        mistakes: [],
+      });
+      expect(() => parseAndValidateBackupJson(badAudioBackup)).toThrow(
+        /invalid speakwise backup file/i
+      );
+    }
+
+    const validHttpsAudio = JSON.stringify({
+      app: "speakwise",
+      version: 1,
+      exportedAt: "2026-11-24T07:00:00.000Z",
+      vocab: [
+        {
+          ...sampleVocab[0],
+          audioUrl:
+            "https://api.dictionaryapi.dev/media/pronunciations/en/reimburse-us.mp3",
+        },
+      ],
+      tests: [],
+      mistakes: [],
+    });
+    expect(parseAndValidateBackupJson(validHttpsAudio).vocab[0].audioUrl).toBe(
+      "https://api.dictionaryapi.dev/media/pronunciations/en/reimburse-us.mp3"
+    );
+
+    const oversizedTagsBackup = JSON.stringify({
+      app: "speakwise",
+      version: 1,
+      exportedAt: "2026-11-24T07:00:00.000Z",
+      vocab: [
+        {
+          ...sampleVocab[0],
+          tags: Array.from({ length: 31 }, (_, i) => `tag-${i}`),
+        },
+      ],
+      tests: [],
+      mistakes: [],
+    });
+    expect(() => parseAndValidateBackupJson(oversizedTagsBackup)).toThrow(
+      /invalid speakwise backup file/i
+    );
+  });
 });

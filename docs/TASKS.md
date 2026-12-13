@@ -63,8 +63,16 @@
 
 ---
 
+## Security Hardening (Pre-Deployment Audit Remediation)
+- [x] `[TIER: NEON]` Harden `src/lib/firebase/verify-token.ts` (`RS256` algorithm pinning, `iat`/`auth_time` checks, `email_verified`, optional `ALLOWED_USER_EMAILS`).
+- [x] `[TIER: NEON]` Add per-UID sliding-window rate limiting (`src/lib/security/rate-limit.ts`), 32 KB bounded JSON body guard (`src/lib/security/request-guard.ts`), and Gemini `systemInstruction` + `<user_input>` prompt-injection isolation across all `/api/ai/*` routes.
+- [x] `[TIER: NEON]` Enforce Firestore doc ID regex, HTTPS-only `audioUrl` (Zod + `src/lib/speech.ts`), backup array/string bounds, and server-side schema validation + catch-all deny in `firestore.rules`.
+- [x] `[TIER: Hydrogen]` Configure HTTP security headers (`CSP`, `HSTS`, `X-Frame-Options`, `COOP: same-origin-allow-popups`, `poweredByHeader: false`) in `next.config.ts` & `netlify.toml`, add 5 MB client backup upload guard, sanitize `/vocab` URL query params, clear AI Coach `sessionStorage` on sign-out, and run non-breaking `npm audit fix`.
+
+---
+
 ## Active Bugs / Blockers
 - *None.*
 
 ## Next Steps
-- All MVP phases (Phase 0 – Phase 6) completed. Ready for Firebase & Netlify production deployment.
+- All MVP phases (Phase 0 – Phase 6) and Pre-Deployment Security Hardening completed. Ready for Firebase & Netlify production deployment per `docs/RUNBOOK.md`.

@@ -41,6 +41,7 @@ import {
   updateVocabCard,
 } from "@/lib/firebase/repositories/vocab";
 import { cn } from "@/lib/utils";
+import { FIRESTORE_DOC_ID_REGEX } from "@/lib/validations/backup";
 import type { VocabCardFormValues } from "@/lib/validations/vocab";
 import type { VocabCard, VocabStatus } from "@/types/domain";
 
@@ -154,16 +155,24 @@ function VocabBankContent() {
     if (handledParamSignatureRef.current === signature) return;
     handledParamSignatureRef.current = signature;
 
-    const wordParam = searchParams.get("word") ?? undefined;
-    const contextParam = searchParams.get("context") ?? undefined;
-    const sourceTestIdParam = searchParams.get("sourceTestId") ?? undefined;
+    const rawWord = searchParams.get("word")?.trim().slice(0, 120) || undefined;
+    const rawContext =
+      searchParams.get("context")?.trim().slice(0, 400) || undefined;
+    const rawTestId = searchParams.get("sourceTestId")?.trim();
+    const sourceTestIdParam =
+      rawTestId && FIRESTORE_DOC_ID_REGEX.test(rawTestId)
+        ? rawTestId
+        : undefined;
+    const rawMistakeId = searchParams.get("sourceMistakeId")?.trim();
     const sourceMistakeIdParam =
-      searchParams.get("sourceMistakeId") ?? undefined;
+      rawMistakeId && FIRESTORE_DOC_ID_REGEX.test(rawMistakeId)
+        ? rawMistakeId
+        : undefined;
 
     setEditingCard(null);
     setPrefill({
-      word: wordParam,
-      contextSentence: contextParam,
+      word: rawWord,
+      contextSentence: rawContext,
       sourceTestId: sourceTestIdParam,
       sourceMistakeId: sourceMistakeIdParam,
     });

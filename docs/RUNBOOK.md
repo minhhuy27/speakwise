@@ -135,6 +135,7 @@ Before deploying to Netlify, verify everything locally with real credentials:
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | Public | Yes | Firebase Web App `appId` |
 | `GEMINI_API_KEY` | **Secret** (Functions / Runtime only) | Yes | Never exposed to browser |
 | `GEMINI_MODEL` | Server config | No | Optional override; defaults to `gemini-3.6-flash` |
+| `ALLOWED_USER_EMAILS` | **Secret** (Functions / Runtime only) | No (Recommended for personal use) | Comma-separated email allowlist restricting `/api/ai/*` access to authorized accounts (empty = any verified Google account) |
 
 5. Click **Deploy site** (or **Trigger deploy -> Deploy site** after adding env vars) and wait until the deploy status shows **Published / Site is live**.
 6. *(Optional)* To attach a custom domain, configure **Domain management -> Add a domain** in Netlify and provision automatic Let's Encrypt HTTPS.
@@ -190,6 +191,8 @@ Run through all 6 checks on your live `https://<your-site>.netlify.app` URL:
 | `Firebase: Error (auth/unauthorized-domain)` on login | Production Netlify/custom domain is missing from Firebase Auth allowlist. | Add `<your-site>.netlify.app` under **Firebase Console -> Authentication -> Settings -> Authorized domains**. |
 | `Missing or insufficient permissions` in browser console | `firestore.rules` not published, or user is not signed in. | Publish `firestore.rules` in **Firestore Database -> Rules** and confirm `users/{uid}` owner rules are active. |
 | `401 Invalid or expired Firebase ID token` on `/api/ai/*` | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` on Netlify does not match the Firebase project issuing the user's token. | Verify all 6 `NEXT_PUBLIC_FIREBASE_*` env vars belong to the exact same Firebase project, then redeploy Netlify. |
+| `403 Access is restricted to authorized accounts.` on `/api/ai/*` | `ALLOWED_USER_EMAILS` is configured on Netlify and does not include the signed-in Google email. | Add the user's Google email to `ALLOWED_USER_EMAILS` in Netlify Environment Variables (or remove the variable to allow any verified Google user) and redeploy. |
+| `429 Too many AI requests.` on `/api/ai/*` | Per-user sliding-window AI rate limit (`25/min` vocab, `20/min` mistake, `10/min` readiness) triggered. | Wait the number of seconds indicated in `Retry-After` and retry. |
 | `503 GEMINI_API_KEY is not configured on the server.` | `GEMINI_API_KEY` missing in Netlify env vars, or site was not redeployed after adding it. | Add `GEMINI_API_KEY` in **Netlify -> Environment variables** and trigger a **Clear cache and deploy site**. |
 | `502 Failed to ... with AI service` on `/api/ai/*` | Gemini API quota/rate limit reached, invalid `GEMINI_API_KEY`, or model ID unavailable for your AI Studio key. | Verify key quota in Google AI Studio; if needed, set `GEMINI_MODEL` in Netlify env vars and redeploy. |
 | Google Sign-In popup closes or is blocked on mobile | Browser popup blocker or strict third-party cookie/storage settings. | Allow popups for the Netlify domain and retry **Continue with Google**. |

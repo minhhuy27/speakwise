@@ -26,10 +26,22 @@ export const vocabEnrichRequestSchema = z.object({
 
 export type VocabEnrichRequest = z.infer<typeof vocabEnrichRequestSchema>;
 
+const httpsAudioUrlSchema = z
+  .string()
+  .trim()
+  .url("Audio URL must be a valid URL")
+  .refine((url) => {
+    try {
+      return new URL(url).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Audio URL must use HTTPS");
+
 export const vocabEnrichResponseSchema = z.object({
   displayWord: z.string().trim().min(1),
   ipa: z.string().trim().default(""),
-  audioUrl: z.string().url().nullable().optional().default(null),
+  audioUrl: httpsAudioUrlSchema.nullable().optional().default(null),
   partOfSpeech: z.string().trim().min(1),
   meaningEn: z.string().trim().min(1),
   meaningVi: z.string().trim().min(1),
@@ -53,12 +65,7 @@ const optionalAudioUrlSchema = z.preprocess(
     }
     return val;
   },
-  z
-    .string()
-    .trim()
-    .url("Audio URL must be a valid URL")
-    .nullable()
-    .optional()
+  httpsAudioUrlSchema.nullable().optional()
 );
 
 export const vocabCardFormSchema = z.object({

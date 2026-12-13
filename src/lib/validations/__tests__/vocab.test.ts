@@ -166,6 +166,25 @@ describe("vocabCardFormSchema", () => {
         "Audio URL must be a valid URL"
       );
     }
+
+    for (const nonHttpsUrl of [
+      "http://example.com/a.mp3",
+      "javascript:alert(1)",
+    ]) {
+      const nonHttpsResult = vocabCardFormSchema.safeParse({
+        displayWord: "invoice",
+        partOfSpeech: "noun",
+        meaningEn: "A document listing goods or services and the amount owed",
+        meaningVi: "Hóa đơn thanh toán",
+        audioUrl: nonHttpsUrl,
+      });
+      expect(nonHttpsResult.success).toBe(false);
+      if (!nonHttpsResult.success) {
+        expect(nonHttpsResult.error.flatten().fieldErrors.audioUrl).toContain(
+          "Audio URL must use HTTPS"
+        );
+      }
+    }
   });
 });
 
@@ -189,6 +208,30 @@ describe("vocabEnrichResponseSchema", () => {
       expect(result.data.wordFamily).toEqual([]);
       expect(result.data.collocations).toEqual([]);
       expect(result.data.suggestedTags).toEqual([]);
+    }
+  });
+
+  it("rejects non-HTTPS audioUrl in AI enrichment responses", () => {
+    for (const nonHttpsUrl of [
+      "http://example.com/a.mp3",
+      "javascript:alert(1)",
+    ]) {
+      const result = vocabEnrichResponseSchema.safeParse({
+        displayWord: "contract",
+        partOfSpeech: "noun",
+        meaningEn: "A binding agreement",
+        meaningVi: "Hợp đồng",
+        exampleEn: "Both parties signed the contract.",
+        exampleVi: "Cả hai bên đã ký hợp đồng.",
+        audioUrl: nonHttpsUrl,
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.flatten().fieldErrors.audioUrl).toContain(
+          "Audio URL must use HTTPS"
+        );
+      }
     }
   });
 });
